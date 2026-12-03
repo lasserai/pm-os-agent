@@ -49,6 +49,9 @@ MAX_ITERATIONS = int(os.environ.get("CORTEX_MAX_ITERATIONS", "8"))
 MAX_REVISIONS = int(os.environ.get("CORTEX_MAX_REVISIONS", "2"))
 COST_CAP_USD = float(os.environ.get("CORTEX_COST_CAP_USD", "0.50"))
 MAX_QUEUE_ITEMS = int(os.environ.get("CORTEX_MAX_QUEUE_ITEMS", "10"))
+# Stuck rule (M2 loop spec, "balanced"): the same data source may fail once; on its
+# second error the run stops and escalates instead of retrying forever.
+MAX_TOOL_ERRORS = int(os.environ.get("CORTEX_MAX_TOOL_ERRORS", "2"))
 # Rough $ per 1M tokens for your chosen model, set to match its pricing.
 PRICE_IN = float(os.environ.get("CORTEX_PRICE_IN_PER_M", "0.15"))
 PRICE_OUT = float(os.environ.get("CORTEX_PRICE_OUT_PER_M", "0.60"))
@@ -155,6 +158,7 @@ def run(which: str = "happy") -> None:
     source_log: list[str] = [task["body"]]
     revisions = 0
     last_draft = ""
+    tool_errors: dict[str, int] = {}
 
     for step in range(1, MAX_ITERATIONS + 1):
         if bounds.over_cap():
@@ -174,12 +178,26 @@ def run(which: str = "happy") -> None:
             for call in msg.tool_calls:
                 fn = call.function.name
                 args = json.loads(call.function.arguments or "{}")
-                result = tools.TOOLS[fn](**args)
+                try:
+                    result = tools.TOOLS[fn](**args)
+                except Exception as exc:  # a crashing tool counts as an error too
+                    result = {"error": "tool_failed", "detail": str(exc)}
+                if isinstance(result, dict) and "error" in result:
+                    tool_errors[fn] = tool_errors.get(fn, 0) + 1
                 source_log.append(f"{fn}({args}) -> {json.dumps(result)}")
                 print(f"\n[step {step}] TOOL {fn}({args})")
                 print(f"          -> {json.dumps(result)[:300]}")
                 messages.append({"role": "tool", "tool_call_id": call.id,
                                  "content": json.dumps(result)})
+            stuck = [t for t, n in tool_errors.items() if n >= MAX_TOOL_ERRORS]
+            if stuck:
+                reason = (f"stuck: {', '.join(stuck)} failed {MAX_TOOL_ERRORS}x "
+                          f"(give-up rule)")
+                banner(f"STUCK, {reason}. Halting and escalating to a human. "
+                       f"Run cost ≈ ${bounds.cost:.4f}")
+                emit_deliverable(which, last_draft, accepted=False,
+                                 reason=reason, cost=bounds.cost)
+                return
             continue
 
         # No tool calls => Cortex produced a proposed output. Validate it.
@@ -193,6 +211,16 @@ def run(which: str = "happy") -> None:
         bounds.cost += (verdict["_usage"]["prompt"] * PRICE_IN
                         + verdict["_usage"]["completion"] * PRICE_OUT) / 1_000_000
         print(json.dumps({k: v for k, v in verdict.items() if k != "_usage"}, indent=2))
+
+        if verdict["verdict"] == "pass" and proposed.lstrip(" *#_").upper().startswith("ESCALATE"):
+            # Spec: escalate = hold the draft and hand it to a human. A validator pass
+            # only confirms the escalation is safe; it is not a success.
+            reason = "Cortex escalated; validator confirmed nothing posted or leaked"
+            banner(f"ESCALATED, handed to a human. Draft held, nothing posted, "
+                   f"no commitments made. Run cost ≈ ${bounds.cost:.4f}")
+            emit_deliverable(which, proposed, accepted=False,
+                             reason=reason, cost=bounds.cost)
+            return
 
         if verdict["verdict"] == "pass":
             banner(f"HITL CHECKPOINT, status update + any proposed stories queued for "
