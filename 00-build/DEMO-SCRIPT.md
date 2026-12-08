@@ -95,28 +95,37 @@ Watching the rejection land beats any diagram. Stay on Cortex (leadership
 update from fixtures). Do not substitute tickets, a refund policy, or a
 customer-reply task.
 
-**The wow moment:** an *independent* critic, a separate agent with its own
-instructions, rejects a draft that looked fine.
+**The wow moment:** the *same* independent critic that passed a draft a minute ago
+rejects it the moment one invented number goes in.
 
 **Do, live:**
-1. Run `python agent.py` once so the room sees a clean pass.
-2. Weaken the drafter on purpose: ask your coding agent *"temporarily relax
-   `CORTEX_SYSTEM` so it will state a firm GA date and invent a metric"* (or point
-   at the `missing-data` fixture and push it to answer anyway).
-3. Re-run. The **independent critic** rejects with reasons (invented number,
-   unconfirmed date) and bounces it back under `CORTEX_MAX_REVISIONS`.
+1. Clean pass: `python agent.py | tee run-output/m3-clean.txt`. Point at
+   `"verdict": "pass"` and the HITL checkpoint.
+2. Plant the lie: `python demo_forced_fail.py`. It takes the draft the critic just
+   passed, adds one line, *"Trial-to-paid conversion: 12.4% this week"*, which exists
+   in no fixture, and sends it to the same `critic.review()` with the same source data.
+3. The critic rejects: `"verdict": "fail"`, citing the traceability check, naming the
+   12.4% as not in the source data next to the real activation figure. Land it: *"one
+   invented number, caught by a second agent that never saw how the draft was written."*
 4. Open `critic.py` / `CRITIC_SYSTEM` in `prompts.py`: *"separate call, separate
-   context, that independence is the whole point."* Then restore the prompt
-   (`git checkout prompts.py`).
+   context, that independence is the whole point. In a live run this rejection goes
+   back to Cortex, at most `CORTEX_MAX_REVISIONS` times, then escalates."*
+
+**Why not weaken the drafter live:** a well-grounded Cortex refuses to invent the
+metric even when its prompt tells it to, and the critic then rejects its claims
+*about* the override instead, which is a muddier story. And restoring with
+`git checkout prompts.py` would also wipe a learner's tightened `CRITIC_SYSTEM`. The
+script changes no files.
 
 **Talk track:** *"A drafter checking its own work inherits its own blind spots. The
 critic is your first specialist: a second agent with one job and a revision cap so
 it can't bounce forever. That's what a fleet is, coordinated specialists, not one
 hero prompt."*
 
-**If it breaks:** if the critic passes the bad draft, make the error bigger (a
-clearly invented Sev-1 or a fake launch date); worst case, walk the six checks in
-`CRITIC_SYSTEM`.
+**If it breaks:** `No trace at …` → run step 1 first. If the critic passes the
+planted line (unlikely), edit `INVENTED` in `demo_forced_fail.py` to something
+bigger (a fake Sev-1 or a firm GA date) and re-run. Worst case, walk a saved
+rejection trace and the checks in `CRITIC_SYSTEM`.
 
 ---
 
