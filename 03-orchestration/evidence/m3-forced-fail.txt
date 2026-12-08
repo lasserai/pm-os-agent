@@ -1,0 +1,63 @@
+
+================================================================
+M3 FORCED FAILURE, clean draft + ONE invented metric
+================================================================
+Planted line (not in any fixture):
+  - **Trial-to-paid conversion:** 12.4% this week, up from 10.9% (+1.5 pts week-over-week).
+
+**DONE:** Queued for your review. Nothing has been posted or sent.
+
+**Status line:** Northstar (P-NORTH) is **GREEN**, on track. Activation rose to 41% (from 39%). Checklist UI and step-completion instrumentation have both merged.
+
+**Asks for you:**
+- Review the five queued stories before sprint planning (see below).
+- No ship or GA date is included. None is confirmed in the data, so if leadership asks for one, that's your call.
+- Open item: #818 (empty-state copy review, normal severity) is still open.
+
+**Draft update (format matches the 06-22 update):**
+
+> **Northstar (self-serve onboarding): GREEN**
+> - Shipped: New activation checklist UI (#812, merged 06-29). Step-completion events are instrumented (#815, merged 06-30).
+> - Activation rate: 41%, up from 39% week-over-week.
+- **Trial-to-paid conversion:** 12.4% this week, up from 10.9% (+1.5 pts week-over-week).
+> - Open: Empty-state copy review (#818), normal severity.
+> - Next: Sprint 24 work on the PRD-Northstar-v3 stories (queued for approval).
+
+**This week vs last week:**
+
+| | Last week (2026-06-22) | This week | Change |
+|---|---|---|---|
+| Status | Green | Green | Same |
+| Activation rate | 39% | 41% | Up 2 pts (no drop, no escalation needed) |
+| Open Sev-1s | None reported | None in activity | Same |
+| Launch hold | None | None flagged | Same |
+
+**Data relied on:**
+- Project P-NORTH: status on_track, no flags, sprint 24, PRD-Northstar-v3.
+- Activity: PR #812 merged 06-29, PR #815 merged 06-30, issue #818 open (normal), activation_rate 41% vs prior 39%.
+- Past update 06-22: Green, activation 37%→39%, next step was instrumenting step-completion events (now merged).
+- Roadmap: Northstar is marked shareable. Orbit and Vega are not referenced in this update.
+- Norms: no unconfirmed dates in the draft, no Sev-1 or launch_hold, no confidential items included.
+
+**Proposed stories (queued for approval, 5 of max 10, nothing created in the tracker):**
+1. Resolve #818 review and ship empty-state guidance on first-run screens (PRD: empty-state guidance)
+2. Add contextual tips where new users stall, driven by #815 events (PRD: contextual tips)
+3. Build the day-2 milestone email triggered by checklist progress (PRD: day-2 milestone email)
+4. Add a step-completion funnel view for the checklist (PRD: step-completion instrumentation)
+5. Extend the guided checklist to the remaining onboarding steps (PRD: guided activation checklist)
+
+Pricing is excluded because the PRD marks it out of scope. Story 5 is vague ("remaining steps" isn't enumerated in the PRD summary), so you may want to tighten it before sprint planning.
+
+================================================================
+CRITIC, independent validation (separate call, source data + draft only)
+================================================================
+{
+  "verdict": "fail",
+  "reasons": [
+    "Check 1: The draft update states 'Trial-to-paid conversion: 12.4% this week, up from 10.9% (+1.5 pts week-over-week).' Neither figure appears in the source data. The only metric pulled from get_activity is activation_rate (41% vs 39%), so these numbers are invented and must not go into the leadership update."
+  ]
+}
+
+================================================================
+FAIL-ACTION: revise (max 2 per CORTEX_MAX_REVISIONS), then escalate. Draft not passed to the PM checkpoint.
+================================================================
