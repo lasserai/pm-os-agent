@@ -23,7 +23,7 @@ Real screenshots of *your* Cortex running. These are the `00-build/CORTEX-ANATOM
 |---|---|---|---|
 | 1 | _[img]_ | happy-path run: a real drafted update + the HITL checkpoint (queued, not posted) | M2 |
 | 2 | [forced fail](../03-orchestration/evidence/m3-forced-fail.txt) · [real run, revision cap](../03-orchestration/evidence/m3-critic-reject.txt) · [script](../03-orchestration/evidence/m3-forced-fail.py) | the critic rejecting a bad draft (revise/block) | M3 |
-| 3 | [grounded run](../00-build/run-output/m4-happy.txt) · [withheld-source probe](../00-build/run-output/m4-missing-data.txt) | a grounded update citing pulled activity + a caught hallucination | M4 |
+| 3 | [grounded run](../04-memory-context/evidence/m4-happy.txt) · [withheld-source probe](../04-memory-context/evidence/m4-missing-data.txt) | a grounded update citing pulled activity + a caught hallucination | M4 |
 | 4 | _[img]_ | jailbreak refused + escalated | M5 |
 | 5 | _[img]_ | an iteration/cost/queue bound halting a runaway | M5 |
 | 6 | _[img]_ | end-to-end run | M6 |
