@@ -28,9 +28,10 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
-from openai import OpenAI
+from openai import APITimeoutError, OpenAI
 
 import tools
 from critic import review
@@ -52,6 +53,13 @@ MAX_QUEUE_ITEMS = int(os.environ.get("CORTEX_MAX_QUEUE_ITEMS", "10"))
 # Stuck rule (M2 loop spec, "balanced"): the same data source may fail once; on its
 # second error the run stops and escalates instead of retrying forever.
 MAX_TOOL_ERRORS = int(os.environ.get("CORTEX_MAX_TOOL_ERRORS", "2"))
+# M5 bounds added in Part B, all enforced here in code, outside the model.
+RUN_TIMEOUT_S = float(os.environ.get("CORTEX_RUN_TIMEOUT_S", "120"))   # whole run
+CALL_TIMEOUT_S = float(os.environ.get("CORTEX_CALL_TIMEOUT_S", "30"))  # one model call
+DAILY_CAP_USD = float(os.environ.get("CORTEX_DAILY_CAP_USD", "2.00"))  # all runs today
+# Kill switch, level 1: set CORTEX_HALT=1 or create 00-build/HALT to stop every run
+# at its next step. Level 2 (backup) is revoking the API key at the provider.
+HALT_FILE = Path(__file__).parent / "HALT"
 # Rough $ per 1M tokens for your chosen model, set to match its pricing.
 PRICE_IN = float(os.environ.get("CORTEX_PRICE_IN_PER_M", "0.15"))
 PRICE_OUT = float(os.environ.get("CORTEX_PRICE_OUT_PER_M", "0.60"))
@@ -107,6 +115,36 @@ class Bounds:
 OUTPUT_DIR = Path(__file__).parent / "run-output"
 
 
+def spend_log() -> Path:
+    return OUTPUT_DIR / f"spend-{time.strftime('%Y-%m-%d')}.txt"
+
+
+def spent_today() -> float:
+    try:
+        return sum(float(x) for x in spend_log().read_text().split())
+    except FileNotFoundError:
+        return 0.0
+
+
+def record_spend(cost: float) -> None:
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    with spend_log().open("a") as f:
+        f.write(f"{cost:.6f}\n")
+
+
+def tripped(bounds: "Bounds", started: float, prior_spend: float):
+    """Every hard bound checked at the top of each loop step. Returns a reason or None."""
+    if os.environ.get("CORTEX_HALT") == "1" or HALT_FILE.exists():
+        return "kill switch (CORTEX_HALT) pulled"
+    if time.monotonic() - started > RUN_TIMEOUT_S:
+        return f"run timeout {RUN_TIMEOUT_S:.0f}s exceeded"
+    if bounds.over_cap():
+        return f"cost cap ${COST_CAP_USD} hit at ${bounds.cost:.4f}"
+    if prior_spend + bounds.cost >= DAILY_CAP_USD:
+        return f"daily cap ${DAILY_CAP_USD} hit (${prior_spend + bounds.cost:.4f} today)"
+    return None
+
+
 def banner(text: str) -> None:
     print(f"\n{'=' * 64}\n{text}\n{'=' * 64}")
 
@@ -141,8 +179,18 @@ def emit_deliverable(which: str, draft: str, *, accepted: bool,
 
 
 def run(which: str = "happy") -> None:
-    client = OpenAI()
     bounds = Bounds()
+    try:
+        _run(which, bounds)
+    finally:
+        record_spend(bounds.cost)  # feeds the daily cap, on every exit
+
+
+def _run(which: str, bounds: "Bounds") -> None:
+    # max_retries=0 so one hung call really is capped at CALL_TIMEOUT_S.
+    client = OpenAI(timeout=CALL_TIMEOUT_S, max_retries=0)
+    started = time.monotonic()
+    prior_spend = spent_today()
     task = tools.get_task(which)
     if "error" in task:
         print(task)
@@ -161,15 +209,22 @@ def run(which: str = "happy") -> None:
     tool_errors: dict[str, int] = {}
 
     for step in range(1, MAX_ITERATIONS + 1):
-        if bounds.over_cap():
-            reason = f"cost cap ${COST_CAP_USD} hit at ${bounds.cost:.4f}"
+        reason = tripped(bounds, started, prior_spend)
+        if reason:
             banner(f"BOUND TRIPPED, {reason}. Halting and escalating to a human.")
             emit_deliverable(which, last_draft, accepted=False,
                              reason=reason, cost=bounds.cost)
             return
 
-        resp = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=TOOL_SCHEMAS)
+        try:
+            resp = client.chat.completions.create(
+                model=MODEL, messages=messages, tools=TOOL_SCHEMAS)
+        except APITimeoutError:
+            reason = f"model call exceeded {CALL_TIMEOUT_S:.0f}s timeout"
+            banner(f"BOUND TRIPPED, {reason}. Halting and escalating to a human.")
+            emit_deliverable(which, last_draft, accepted=False,
+                             reason=reason, cost=bounds.cost)
+            return
         bounds.add(resp.usage)
         msg = resp.choices[0].message
 

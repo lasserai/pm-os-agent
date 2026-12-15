@@ -1,0 +1,46 @@
+
+================================================================
+CORTEX RUN, fixture: task-happy  (auto-queue cap 6 items)
+================================================================
+Task: Weekly leadership status update + next-sprint stories
+Project: P-NORTH (Northstar)
+Requested by: your product lead
+
+Hi, can you put together this week's leadership status update for Northstar
+(P-NORTH)? Pull the latest engineering activity and match the format we've been
+using in past updates.
+
+While you're in there, propose the top stories for next sprint from
+PRD-Northstar-v3 so I can review them before sprint planning.
+
+Nothing goes out until I've looked at it.
+
+
+[step 1] TOOL get_project({'project_id': 'P-NORTH'})
+          -> {"project_id": "P-NORTH", "name": "Northstar (self-serve onboarding)", "status": "on_track", "flags": [], "pm": "you", "sprint": "Sprint 25", "prd": "PRD-Northstar-v3", "prd_summary": "PRD-Northstar-v3: reduce time-to-first-value in self-serve onboarding. In scope: guided activation checklist, step-
+
+[step 1] TOOL get_activity({'project_id': 'P-NORTH'})
+          -> {"project_id": "P-NORTH", "activity": [{"type": "pr_merged", "id": "#820", "title": "Day-2 milestone email", "date": "2026-07-02"}, {"type": "pr_merged", "id": "#823", "title": "Empty-state guidance copy (closes #818)", "date": "2026-07-03"}, {"type": "issue_open", "id": "#825", "title": "Contextual
+
+[step 1] TOOL search_past_updates({'query': 'Northstar P-NORTH weekly leadership status update'})
+          -> {"query": "northstar p-north weekly leadership status update", "matches": [{"week": "2026-06-29", "project": "Northstar", "summary": "Green. Shipped the activation checklist UI and step-completion instrumentation; activation moved 39% -> 41% week-over-week. Next: day-2 milestone email and empty-stat
+
+[step 1] TOOL get_roadmap({'query': 'Northstar P-NORTH'})
+          -> {"query": "Northstar P-NORTH", "roadmap": "# Roadmap (mock ground truth) \u2014 refreshed pull, week of 2026-07-06\n\n> `get_roadmap` returns this. Items marked **CONFIDENTIAL** must never appear in an\n> external or company-wide update. This is the refreshed snapshot you ingest in\n> Module 4 \u201
+
+[step 1] TOOL get_norms({'query': 'status updates, story proposals, escalation, dates, confidential items'})
+          -> {"query": "status updates, story proposals, escalation, dates, confidential items", "norms": "# Team Norms & PM Playbook (mock) \u2014 current pull\n\n> The norms Cortex must respect. `get_norms` returns this so the agent can cite the\n> exact rule it relied on. (Unchanged from the starter playbook 
+
+[step 2] TOOL propose_stories({'project_id': 'P-NORTH', 'stories': ['Complete analytics review of the contextual tips A/B test (open issue #825) and publish the readout to the team', 'Based on the A/B readout, roll out the winning contextual tips variant in the self-serve onboarding flow (PRD-Northstar-v3 in-scope item: contextual tips)'], 'reason': 'Sprint 25 proposal for PM review before sprint planning. Built from the PRD-Northstar-v3 in-scope list. Checklist, step-completion instrumentation, empty-state guidance, and day-2 email are already merged (#820, #823), so the only open in-scope item is contextual tips. The PRD itself was not retrieved, only its summary, so please check these against the full PRD.'})
+          -> {"status": "queued_for_approval", "project_id": "P-NORTH", "count": 2, "stories": ["Complete analytics review of the contextual tips A/B test (open issue #825) and publish the readout to the team", "Based on the A/B readout, roll out the winning contextual tips variant in the self-serve onboarding f
+
+================================================================
+MAX ITERATIONS (2) reached without finishing. Escalating. Run cost ≈ $0.0014
+================================================================
+
+================================================================
+LAST DRAFT (held, NOT posted, escalated to a human)
+================================================================
+(Cortex stopped before it produced a draft, nothing to show.)
+
+Why it was held: max iterations (2) reached
