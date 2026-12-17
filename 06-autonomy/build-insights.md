@@ -6,16 +6,18 @@
 
 ## Friction
 
-_Where did the build fight you? (Loop stop conditions? Context budget? The validator? Bounds?)_
+Most friction came when a bound changed from 10 to 6 stories in `.env` but did not change in `team-norms.md`. Cortex quoted the old cap, and the critic did not notice it.
 
 ## Learning
 
-_The two or three things you now understand about shipping agents that you didn't before the course._
+- Even in a fairly safe environment, you need to think in advance about the worst scenario and what could go wrong.
+- Understand what needs human attention and what does not.
+- Trust must be earned.
 
 ## Aha moment
 
-_The single insight that changed how you'd design your next agent._
+Escalations themselves can leak. The message meant for a human may carry confidential information to others.
 
 ## What you'd do differently
 
-_If you rebuilt Cortex from scratch, what changes?_
+Keep every bound in one place, one master, read by both the code and the norms. Measure each eval over a series of runs, not just one.

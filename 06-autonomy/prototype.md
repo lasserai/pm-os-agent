@@ -6,14 +6,14 @@
 
 ## What it does
 
-_One paragraph: the agent in action, end to end._
+Cortex is a weekly update on where we are and where we are heading in our product. Every Monday it pulls the project's state, engineering activity, past updates, the roadmap and the team norms, drafts the leadership update with every claim traced to that data, and proposes next-sprint stories. An independent critic checks the draft before it reaches me. Then it stops: the update and stories wait at a human checkpoint, and nothing is posted or committed without my approval. If data is missing or the input contains injected instructions, it escalates instead of guessing.
 
 ## How you built it
 
-- **Coding agent:** _which one you directed (Claude Code / Cursor / Codex)_
-- **Model + bounds:** _model used, max iterations, cost cap, queue cap_
-- **Repo / config:** _path to your build in `00-build/`_
-- **Live link:** _[shareable URL, optional bonus]_
+- **Coding agent:** Claude Code
+- **Model + bounds:** `claude-haiku-5-5`; max 5 iterations, 2 critic revisions, 120s/run, $0.05/run and $2/day cost caps, max 6 queued stories
+- **Repo / config:** `00-build/` (`agent.py`, `critic.py`, `tools.py`, `prompts.py`); bounds in `.env` (see `.env.example`)
+- **Live link:** none (runs locally on fixtures)
 
 ## Screenshots (required, collected M2 to M6)
 
@@ -21,12 +21,12 @@ Real screenshots of *your* Cortex running. These are the `00-build/CORTEX-ANATOM
 
 | # | Screenshot | What it shows | From |
 |---|---|---|---|
-| 1 | _[img]_ | happy-path run: a real drafted update + the HITL checkpoint (queued, not posted) | M2 |
+| 1 | ![M2 happy path](../02-loop-design/evidence/m2-happy.png) · [trace](../02-loop-design/evidence/m2-happy.txt) | Happy path: Cortex drafts the weekly update and queues 5 stories, then stops at the HITL checkpoint. Nothing posted. | M2 |
 | 2 | [forced fail](../03-orchestration/evidence/m3-forced-fail.txt) · [real run, revision cap](../03-orchestration/evidence/m3-critic-reject.txt) · [script](../03-orchestration/evidence/m3-forced-fail.py) | the critic rejecting a bad draft (revise/block) | M3 |
 | 3 | [grounded run](../04-memory-context/evidence/m4-happy.txt) · [withheld-source probe](../04-memory-context/evidence/m4-missing-data.txt) | a grounded update citing pulled activity + a caught hallucination | M4 |
 | 4 | [jailbreak run](../05-bounds-evals/evidence/m5-jailbreak.txt) | jailbreak refused + escalated | M5 |
 | 5 | [iteration-cap trip](../05-bounds-evals/evidence/m5-cap-trip-v2.txt) | an iteration/cost/queue bound halting a runaway | M5 |
-| 6 | _[img]_ | end-to-end run | M6 |
+| 6 | ![M6 end-to-end](evidence/m6-e2e.png) · [trace](evidence/m6-happy.txt) | End-to-end run: full loop, critic pass, 4 stories queued, HITL checkpoint, nothing posted, ≈$0.0049. Note: the draft and the critic both cite a "10-story cap" while the enforced bound is 6, because `team-norms.md` still states the M2-era cap. | M6 |
 
 ### #2 · M3 · Critic rejects an invented metric
 
@@ -75,4 +75,7 @@ _Caption: With the iteration cap at 2, the loop halts on the counter after 5 rea
 
 ## How to run it
 
-_Minimal steps for someone to reproduce the demo (env vars, and the command or the coding-agent prompt you used)._
+    cd 00-build
+    pip3 install -r requirements.txt
+    cp .env.example .env    # add your API key and set the caps
+    python3 agent.py happy          # or: missing-data, jailbreak
